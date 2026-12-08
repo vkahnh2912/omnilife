@@ -1,0 +1,10 @@
+**
+!package.json
+!package-lock.json
+!*.cjs
+!*.sql
+!admin/
+!admin/**
+!dashboard/
+!dashboard/**
+*.test.cjs

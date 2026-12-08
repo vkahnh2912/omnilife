@@ -1,0 +1,43 @@
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+.driver-rest.json
+local.properties
+key.properties
+google-services.json
+firebase-adminsdk*.json
+*service-account*.json
+*.jks
+*.keystore
+*.p12
+*.pem
+
+# Application data and private deployment files
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+/mobile-backend/data/
+/php-hosting/config.php
+/mobile-app/android/store/screenshots/
+
+# Dependencies, build output and tools
+node_modules/
+build/
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.gradle/
+.kotlin/
+.idea/
+.vscode/
+__pycache__/
+*.iml
+*.log
+*.apk
+*.aab
+.DS_Store
+Thumbs.db

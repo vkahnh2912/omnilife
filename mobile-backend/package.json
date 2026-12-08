@@ -1,0 +1,19 @@
+{
+  "name": "omnilife-mobile-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "OmniLife API for families, drivers and fleet managers",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.cjs",
+    "test": "node --test",
+    "admin": "node --env-file-if-exists=.env admin.cjs"
+  },
+  "dependencies": {
+    "google-auth-library": "^11.3.4",
+    "nodemailer": "^10.6.2",
+    "qrcode-terminal": "^0.12.0"
+  }
+}

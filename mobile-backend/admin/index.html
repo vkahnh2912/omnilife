@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quản trị hệ thống | OmniLife</title>
+  <link rel="stylesheet" href="/admin/admin.css">
+  <script src="/admin/admin.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="top-inner">
+      <div class="brand"><span class="mark" aria-hidden="true">O</span><span>OmniLife</span></div>
+      <span class="division"></span>
+      <span class="section-name">Quản trị hệ thống</span>
+      <div class="current" id="current" hidden>
+        <span id="username"></span>
+        <button class="top-button" id="logout" type="button">Đăng xuất</button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <p id="startup" class="startup" role="status">Đang kiểm tra phiên…</p>
+    <nav id="admin-nav" class="admin-nav" aria-label="Mục quản trị" hidden>
+      <button id="open-accounts" type="button" aria-controls="dashboard" aria-current="page">Tài khoản</button>
+      <button id="open-workspaces" type="button" aria-controls="workspaces">Nhóm &amp; thiết bị</button>
+      <button id="open-analytics" type="button" aria-controls="analytics">Phân tích</button>
+    </nav>
+    <section id="access" class="access" hidden aria-labelledby="access-title">
+      <div class="access-copy">
+        <h1 id="access-title">Quản trị<br>OmniLife</h1>
+        <p>Theo dõi tài khoản đăng ký, vai trò và việc tham gia nhóm trên hệ thống.</p>
+      </div>
+      <form id="login" class="login" method="post">
+        <h2>Đăng nhập quản trị</h2>
+        <label for="login-name">Tên đăng nhập</label>
+        <input id="login-name" name="username" autocomplete="username" required maxlength="40">
+        <label for="login-password">Mật khẩu</label>
+        <input id="login-password" name="password" type="password" autocomplete="current-password" required maxlength="128">
+        <p class="notice error" id="login-error" role="status" hidden></p>
+        <button type="submit" class="primary">Đăng nhập</button>
+      </form>
+    </section>
+    <section id="dashboard" class="dashboard" hidden aria-labelledby="dashboard-title">
+      <div class="page-title">
+        <div>
+          <h1 id="dashboard-title" tabindex="-1">Tài khoản</h1>
+          <p>Danh sách đăng ký và tình trạng thiết lập tài khoản.</p>
+        </div>
+        <button class="secondary refresh" id="refresh" type="button">Làm mới</button>
+      </div>
+      <dl class="overview" aria-label="Tổng quan tài khoản">
+        <div><dt>Tổng tài khoản</dt><dd id="count-total">—</dd></div>
+        <div><dt>Đăng ký 7 ngày qua</dt><dd id="count-recent">—</dd></div>
+        <div><dt>Đã tham gia nhóm</dt><dd id="count-inGroup">—</dd></div>
+        <div><dt>Mã mời tài xế còn hạn</dt><dd id="count-waiting">—</dd></div>
+      </dl>
+      <div class="directory">
+        <form id="filters" class="filters" role="search">
+          <label class="query">Tìm tài khoản
+            <input type="search" id="query" placeholder="Tên, email hoặc số điện thoại" maxlength="100">
+          </label>
+          <label>Vai trò
+            <select id="role">
+              <option value="">Tất cả vai trò</option>
+              <option value="parent">Bố mẹ</option>
+              <option value="manager">Chủ đội xe</option>
+              <option value="driver">Tài xế</option>
+              <option value="legacy">Chưa gán vai trò</option>
+            </select>
+          </label>
+          <label>Thiết lập
+            <select id="group">
+              <option value="">Tất cả trạng thái</option>
+              <option value="ready">Đã tham gia nhóm</option>
+              <option value="pending">Chưa tham gia nhóm</option>
+            </select>
+          </label>
+          <button type="submit" class="primary">Tìm</button>
+        </form>
+        <p id="list-error" class="notice error list-error" role="status" hidden></p>
+        <div id="accounts-table" class="table-frame" aria-busy="false">
+          <table>
+            <thead><tr><th scope="col">Tài khoản</th><th scope="col">Vai trò</th><th scope="col">Thiết lập</th><th scope="col">Ngày đăng ký</th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+          <p class="empty" id="empty" hidden>Không tìm thấy tài khoản phù hợp.</p>
+        </div>
+        <div class="pagination">
+          <span id="results" role="status"></span>
+          <div>
+            <button id="previous" type="button" class="secondary" disabled>Trước</button>
+            <button id="next" type="button" class="secondary" disabled>Tiếp</button>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="workspaces" class="dashboard" hidden aria-labelledby="workspaces-title">
+      <div class="page-title">
+        <div><h1 id="workspaces-title" tabindex="-1">Nhóm và thiết bị</h1>
+          <p>Gia đình, đội xe và tình trạng kết nối trên toàn hệ thống.</p></div>
+        <button id="refresh-workspaces" class="secondary" type="button">Làm mới</button>
+      </div>
+      <dl id="workspace-summary" class="overview" aria-label="Tổng quan nhóm"></dl>
+      <div class="directory">
+        <form id="workspace-filters" class="filters workspace-filters" role="search">
+          <label>Tìm nhóm<input id="workspace-query" type="search" maxlength="100" placeholder="Tên nhóm hoặc chủ nhóm"></label>
+          <label>Loại nhóm<select id="workspace-kind">
+            <option value="">Tất cả</option><option value="family">Gia đình</option><option value="fleet">Đội xe</option>
+          </select></label>
+          <button class="primary" type="submit">Tìm</button>
+        </form>
+        <p id="workspace-status" class="notice list-error" role="status" hidden></p>
+        <div id="workspace-results" class="workspace-results"></div>
+        <div class="pagination">
+          <span id="workspace-count"></span>
+          <div><button id="workspace-prev" class="secondary" type="button" disabled>Trước</button>
+            <button id="workspace-next" class="secondary" type="button" disabled>Tiếp</button></div>
+        </div>
+      </div>
+    </section>
+    <section id="analytics" class="dashboard" hidden aria-labelledby="analytics-title">
+      <div class="page-title">
+        <div>
+          <h1 id="analytics-title" tabindex="-1">Phân tích sự kiện</h1>
+          <p>Sự kiện camera và nhật ký đã đồng bộ.</p>
+        </div>
+        <button class="secondary refresh" id="refresh-analytics" type="button">Làm mới</button>
+      </div>
+      <div class="analytics-controls">
+        <div class="segments" role="group" aria-label="Loại sự kiện">
+          <button type="button" data-series="study" aria-pressed="true">Góc học</button>
+          <button type="button" data-series="driver" aria-pressed="false">Tài xế</button>
+        </div>
+        <label>Khoảng thời gian
+          <select id="analytics-days">
+            <option value="7">7 ngày</option>
+            <option value="14">14 ngày</option>
+            <option value="30">30 ngày</option>
+          </select>
+        </label>
+      </div>
+      <p id="analytics-status" class="notice" role="status" hidden></p>
+      <div id="analytics-content" hidden>
+        <dl class="overview" id="analytics-summary" aria-label="Tổng quan sự kiện"></dl>
+        <div class="analytics-grid">
+          <section class="analytics-panel" aria-labelledby="chart-title">
+            <h2 id="chart-title"></h2>
+            <p id="chart-change" class="analytics-note"></p>
+            <div id="chart-legend" class="chart-legend"></div>
+            <p id="chart-empty" class="chart-empty" hidden>Chưa ghi nhận sự kiện thuộc hai nhóm này.</p>
+            <div id="chart-visual" hidden>
+              <div id="chart-columns" class="chart-columns" role="group" aria-label="Cột sự kiện theo ngày"></div>
+              <div id="chart-dates" class="chart-dates" aria-hidden="true"></div>
+              <div class="chart-detail">
+                <label>Ngày đang xem <select id="chart-day"></select></label>
+                <p id="chart-selection" role="status"></p>
+              </div>
+            </div>
+          </section>
+          <section class="analytics-panel" aria-labelledby="related-title">
+            <h2 id="related-title"></h2>
+            <dl id="related-summary" class="related-summary"></dl>
+            <p id="related-note" class="analytics-note"></p>
+          </section>
+        </div>
+      </div>
+    </section>
+  </main>
+  <dialog id="detail" aria-labelledby="detail-title">
+    <div class="detail-top">
+      <h2 id="detail-title">Chi tiết tài khoản</h2>
+      <form method="dialog"><button class="secondary">Đóng</button></form>
+    </div>
+    <div id="detail-body" aria-live="polite"></div>
+  </dialog>
+</body>
+</html>

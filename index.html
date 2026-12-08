@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="vi" data-type="software">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>OmniLife — Góc học</title>
+        <meta name="page-type" content="software">
+        <meta name="site-kind" content="software">
+        <meta name="description" content="Theo dõi phiên học bằng camera, ghi nhận điện thoại xuất hiện trong vùng bàn và gửi thông báo Telegram hoặc Zalo khi đã kết nối.">
+        <link rel="stylesheet" href="styles.css">
+
+        <script type="importmap">
+            {
+                "imports": {
+                    "three": "./libs/three/build/three.module.js",
+                    "three/examples/": "./libs/three/examples/jsm/",
+                    "three/loaders/": "./libs/three/examples/jsm/loaders/"
+                }
+            }
+        </script>
+    </head>
+    <body>
+        <div id="renderDiv" data-mode="4">
+            <!-- Nền tối Vũ trụ / Hologram (có thể bật/tắt) -->
+            <div id="space-backdrop" class="hidden"></div>
+            <div id="studio-surface" tabindex="0" aria-label="Khung mô hình. Phím mũi tên để xoay, cộng trừ để thu phóng, phím 0 để đặt lại."></div>
+
+            <!-- Thanh điều hướng trên cùng -->
+            <div id="top-bar" class="hidden">
+                <div class="top-group" aria-label="Không gian 3D">
+                    <button id="btn-back-hub" class="hud-btn">← Góc học</button>
+                    <button id="btn-switch-1" class="hud-btn mode-tab" data-hub="1">Mô hình</button>
+
+                    <button id="btn-switch-3" class="hud-btn mode-tab" data-hub="3">Hạt</button>
+                </div>
+                <div class="top-group"><button id="btn-fit-view" class="hud-btn" title="Đặt lại góc nhìn" aria-label="Đặt lại góc nhìn">Gốc</button><button id="btn-save-view" class="hud-btn" type="button">Lưu ảnh</button><button id="btn-open-api" class="hud-btn">Cài đặt</button></div>
+            </div>
+
+            <!-- Bộ chọn mô hình AAA .glb & Shader GPU cho Mode 1 -->
+            <div id="model-preset-bar" class="hidden floating-panel">
+                <span class="panel-label">Thư viện mô hình</span>
+                <select id="model-preset-select" aria-label="Chọn mô hình mẫu"></select>
+                <button class="mini-btn active" data-preset="robot">Robot Biểu Cảm</button>
+                <button class="mini-btn" data-preset="helmet">Mũ Iron-SciFi</button>
+                <button class="mini-btn" data-preset="iondrive">Động Cơ Ion</button>
+                <button class="mini-btn" data-preset="ferrari">Siêu Xe Ferrari</button>
+                <button class="mini-btn" data-preset="dragon">Rồng Pha Lê</button>
+                <button class="mini-btn" data-preset="brainstem">Cơ Giáp</button>
+                <button class="mini-btn" data-preset="portal">Doctor Strange</button>
+                <button class="mini-btn" data-preset="sun24k">Mặt Trời 24K</button>
+                <button class="mini-btn" data-preset="saturn26k">Sao Thổ 26K</button>
+                <button class="mini-btn" data-preset="stan">Stan</button>
+                <label class="mini-btn file-label">
+                    Mở mô hình
+                    <input type="file" id="file-model-input" accept=".glb,.gltf,.bin,image/*,.ktx2" class="sr-only" multiple>
+                </label>
+            </div>
+
+            <!-- Thanh chọn hình thái hạt năng lượng 3D cho Mode 3 -->
+            <div id="jarvis-bar" class="hidden floating-panel">
+                <div class="ai-quick-row">
+                    <button class="chip-btn jarvis-shape active" data-jshape="galaxy">Ngân Hà</button>
+                    <button class="chip-btn jarvis-shape" data-jshape="saturn">Sao Thổ</button>
+                    <button class="chip-btn jarvis-shape" data-jshape="reactor">Arc Reactor</button>
+                    <button class="chip-btn jarvis-shape" data-jshape="vortex">Hố Đen Xoáy</button>
+                    <button class="chip-btn jarvis-shape" data-jshape="mobius">Dải Mobius</button>
+                    <button class="chip-btn jarvis-shape" data-jshape="holopalm">Đuổi Tay HoloPalm</button>
+                    <button class="chip-btn jarvis-shape" data-jshape="noel">Thông Noel VN</button>
+                    <button class="chip-btn jarvis-shape" data-jshape="dna">DNA</button>
+                    <button class="chip-btn jarvis-shape" data-jshape="heart">Trái Tim</button>
+                    <button class="chip-btn jarvis-shape" data-jshape="lotus">Hoa Sen</button>
+                    <button class="chip-btn jarvis-shape" data-jshape="phoenix">Phượng Hoàng</button>
+                </div>
+                <div class="ai-quick-row" style="margin-top:6px;">
+                    <span class="panel-label">Màu năng lượng:</span>
+                    <button class="chip-btn jarvis-theme" data-jtheme="cyan">Xanh Cyber</button>
+                    <button class="chip-btn jarvis-theme" data-jtheme="purple">Tím Vũ Trụ</button>
+                    <button class="chip-btn jarvis-theme" data-jtheme="gold">Hoàng Kim</button>
+                    <button class="chip-btn jarvis-theme" data-jtheme="fire">Hỏa Lửa</button>
+                    <button class="chip-btn jarvis-theme" data-jtheme="emerald">Ngọc Lục Bảo</button>
+                    <button class="chip-btn jarvis-theme" data-jtheme="sakura">Hồng Sakura</button>
+                </div>
+            </div>
+
+            <!-- Bảng HUD AI Phân tích & Soi linh kiện -->
+            <div id="ai-analysis-panel" class="hidden">
+                <div class="ai-panel-header">
+                    <span class="ai-badge">Thông tin</span>
+                    <strong id="ai-title">Sẵn sàng</strong>
+                </div>
+                <p id="ai-desc" class="ai-panel-text">Chi tiết của đối tượng đang xem.</p>
+                <div id="ai-part-inspector" class="ai-part-box hidden">
+                    <div class="part-label">Bộ phận đang chỉ vào:</div>
+                    <div id="ai-part-name" class="part-name"></div>
+                    <div id="ai-part-role" class="part-role"></div>
+                </div>
+            </div>
+
+            <!-- Thanh hành động nhanh dưới phải (Shader Chất liệu / Đế Holo / Phân tách / Giải thể / Đặt lại) -->
+            <div id="fx-controls" class="hidden">
+                <div class="shader-row">
+                    <button class="fx-chip active" data-shader="pbr">PBR</button>
+                    <button class="fx-chip" data-shader="points">Hạt 3D</button>
+                    <button class="fx-chip" data-shader="hologram">Holo</button>
+                    <button class="fx-chip" data-shader="xray">X-Ray</button>
+                    <button class="fx-chip" data-shader="gold">Titan</button>
+                </div>
+                <button id="btn-fx-stage" class="fx-btn">Đế: Tắt</button>
+                <button id="btn-fx-explode" class="fx-btn">Phân tách</button>
+                <button id="btn-fx-dissolve" class="fx-btn">Giải thể hạt</button>
+                <button id="btn-fx-reset" class="fx-btn">Đặt lại</button>
+            </div>
+
+<div id="study-workspace" class="workspace">
+    <aside class="workspace-sidebar" aria-label="Điều hướng">
+        <a class="wordmark" href="./" aria-label="OmniLife, trang chủ"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span> OmniLife</a>
+        <nav class="workspace-nav" aria-label="Màn hình chính">
+            <a href="#goc-hoc" data-workspace-link="study" aria-current="page"><span class="nav-icon icon-day" aria-hidden="true"></span> Góc học<span id="study-camera-live" class="workspace-camera-live" title="Camera Góc học đang bật" aria-hidden="true" hidden></span></a>
+            <a href="#goc-tai-xe" data-workspace-link="driver"><span class="nav-icon icon-driver" aria-hidden="true"></span> Góc tài xế<span id="driver-camera-live" class="workspace-camera-live" title="Camera Góc tài xế đang bật" aria-hidden="true" hidden></span></a>
+        </nav>
+        <nav class="workspace-nav workspace-account-nav" aria-label="Tài khoản"><a href="http://127.0.0.1:8787/dashboard/"><span>Đăng nhập<span class="workspace-account-detail"> và theo dõi</span></span></a></nav>
+        <nav class="workspace-nav studio-nav" aria-labelledby="studio-nav-title">
+            <h2 class="nav-caption" id="studio-nav-title">Không gian 3D</h2>
+            <button type="button" data-enter-hub="1"><span class="nav-icon icon-model" aria-hidden="true"></span> Xem mô hình</button>
+            <button type="button" data-enter-hub="3"><span class="nav-icon icon-particles" aria-hidden="true"></span> Mô phỏng hạt</button>
+        </nav>
+        <div class="workspace-footer"><span class="status-dot" aria-hidden="true"></span> Nhật ký lưu trên thiết bị</div>
+    </aside>
+    <main class="workspace-main" id="workspace-main">
+        <div class="workspace-body" data-enter>
+            <div id="workspace-message" class="workspace-message hidden" role="status"></div>
+            <section id="goc-hoc" data-pane="study" class="life-pane">
+                <header class="page-heading camera-heading study-heading">
+                    <div><h1>Góc học</h1><p>Đánh dấu vùng bàn học và ghi nhận những lúc cần bố mẹ kiểm tra.</p></div>
+                    <div class="study-heading-actions">
+                        <button id="btn-study-camera" class="hud-btn hud-btn-primary camera-toggle" type="button" aria-pressed="false">Bật camera</button>
+                        <div id="study-mobile-session-actions"></div>
+                    </div>
+                </header>
+                <div class="camera-layout study-layout">
+                    <div class="study-camera-column">
+                        <div class="camera-stage study-stage" id="study-stage" data-live="false" data-session="idle">
+                            <video id="study-video" muted playsinline aria-label="Hình ảnh trực tiếp từ vùng học"></video>
+                            <canvas id="study-overlay" aria-hidden="true"></canvas>
+                            <div class="camera-stage-top">
+                                <span class="camera-stage-label"><i aria-hidden="true"></i><span id="study-camera-state">Camera tắt</span></span>
+                                <span class="camera-stage-label" id="study-stage-state">Chưa bắt đầu phiên</span>
+                            </div>
+                            <div class="camera-reticle" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+                            <div class="camera-idle-caption"><strong>Đặt camera hướng về bàn học</strong><span>Bật camera để xem khung hình, sau đó chọn Bắt đầu phiên học.</span></div>
+                        </div>
+                        <div class="study-camera-actions">
+                            <button id="study-edit-zone" class="chip-btn" type="button" disabled aria-pressed="false">Chọn vùng học</button>
+                            <button id="study-reset-zone" class="text-action" type="button" disabled>Đặt lại vùng</button>
+                            <span id="study-zone-hint" class="muted hidden">Kéo để vẽ khung quanh bàn và chỗ ngồi.</span>
+                        </div>
+                        <p id="study-feedback" class="camera-feedback" role="status">Camera xử lý hình ảnh tại máy. Nhật ký chỉ lưu thời điểm và loại sự kiện.</p>
+                    </div>
+                    <aside class="camera-side" aria-label="Phiên học và thông báo">
+                        <section class="life-subcard study-session-card">
+                            <h2>Phiên học</h2>
+                            <div class="study-clock"><strong id="study-time" class="timer-digits">25:00</strong><label for="study-duration">Thời lượng (phút)
+                                <input id="study-duration" type="number" min="1" max="180" step="1" value="25" inputmode="numeric">
+                            </label></div>
+                            <p id="study-observation" class="muted">Bật camera để thiết lập vùng học.</p>
+                            <div class="inline-actions study-session-actions">
+                                <button id="study-session-toggle" type="button" class="hud-btn hud-btn-primary" disabled>Bắt đầu phiên học</button>
+                                <button id="study-add-time" type="button" class="chip-btn" aria-label="Thêm 5 phút vào phiên học" hidden>+5 phút</button>
+                                <button id="study-session-end" type="button" class="chip-btn" hidden>Kết thúc</button>
+                            </div>
+                            <label class="study-phone-delay" for="study-phone-delay">
+                                <span>Báo điện thoại sau (giây)</span>
+                                <input id="study-phone-delay" type="number" min="5" max="120" step="1" value="8" inputmode="numeric" aria-describedby="study-rule-summary">
+                            </label>
+                            <p id="study-rule-summary" class="muted study-rule-summary">Chỗ ngồi trống được ghi nhận sau 30 giây.</p>
+                            <label class="camera-motion-option"><input id="study-phone-in-hand" type="checkbox"> Chỉ báo khi thấy tay cầm điện thoại</label>
+                            <p id="study-hand-status" class="muted notice-feedback" role="status"></p>
+                            <section class="study-permission" aria-labelledby="study-permission-title">
+                                <div class="study-permission-head">
+                                    <h3 id="study-permission-title">Xin phép trong phiên học</h3>
+                                    <button id="study-voice-request" type="button" class="chip-btn" aria-describedby="study-voice-hint" disabled>Nói yêu cầu</button>
+                                </div>
+                                <label class="camera-motion-option study-hands-free">
+                                    <input id="study-hands-free" type="checkbox" aria-describedby="study-voice-hint"> Nghe rảnh tay trong phiên học
+                                </label>
+                                <p id="study-voice-hint" class="muted">Sau khi bắt đầu phiên, nói “Cho con tra bài 5 phút” hoặc “Cho con ra ngoài 3 phút”. Trình duyệt có thể hỏi quyền micro và xử lý giọng nói qua mạng.</p>
+                                <p id="study-mic-state" class="study-mic-state muted" role="status" hidden></p>
+                                <div class="inline-actions study-permission-actions">
+                                    <button id="study-permission-phone" type="button" class="chip-btn" disabled>Tra bài 5 phút</button>
+                                    <button id="study-permission-away" type="button" class="chip-btn" disabled>Ra ngoài 3 phút</button>
+                                    <button id="study-permission-end" type="button" class="chip-btn" hidden>Đã quay lại</button>
+                                </div>
+                                <p id="study-permission-clock" class="study-permission-clock" hidden></p>
+                                <p id="study-permission-budget" class="muted study-permission-budget" hidden></p>
+                                <p id="study-voice-feedback" class="notice-feedback" role="status"></p>
+                                <p class="muted study-permission-note">Khi bật gửi tự động qua Telegram, lượt xin phép, rời chỗ và quay lại đều được gửi kèm ảnh vùng học.</p>
+                                <details class="study-notice-config study-policy">
+                                    <summary>Quy tắc của bố mẹ</summary>
+                                    <p class="muted">Đặt trước phiên học. Đặt số lượt hoặc tổng phút bằng 0 để tắt loại yêu cầu đó.</p>
+                                    <fieldset data-study-policy="phone">
+                                        <legend>Tra bài bằng điện thoại</legend>
+                                        <div class="study-policy-fields">
+                                            <label>Phút/lượt <input type="number" inputmode="numeric" min="1" max="15" step="1" value="5" data-limit="turnMinutes"></label>
+                                            <label>Phút/phiên <input type="number" inputmode="numeric" min="0" max="120" step="1" value="10" data-limit="sessionMinutes"></label>
+                                            <label>Lượt/phiên <input type="number" inputmode="numeric" min="0" max="20" step="1" value="3" data-limit="maxTurns"></label>
+                                        </div>
+                                    </fieldset>
+                                    <fieldset data-study-policy="away">
+                                        <legend>Ra ngoài</legend>
+                                        <div class="study-policy-fields">
+                                            <label>Phút/lượt <input type="number" inputmode="numeric" min="1" max="15" step="1" value="5" data-limit="turnMinutes"></label>
+                                            <label>Phút/phiên <input type="number" inputmode="numeric" min="0" max="120" step="1" value="10" data-limit="sessionMinutes"></label>
+                                            <label>Lượt/phiên <input type="number" inputmode="numeric" min="0" max="20" step="1" value="3" data-limit="maxTurns"></label>
+                                        </div>
+                                    </fieldset>
+                                </details>
+                            </section>
+                        </section>
+                        <section class="life-subcard study-alert-card">
+                            <h2>Thông báo cho bố mẹ</h2>
+                            <p id="study-telegram-status" class="muted">Đang kiểm tra kết nối Telegram…</p>
+                            <label class="camera-motion-option"><input id="study-auto-telegram" type="checkbox" disabled> Gửi qua Telegram khi có sự kiện</label>
+                            <label class="camera-motion-option"><input id="study-telegram-photo" type="checkbox" aria-describedby="study-telegram-photo-hint" disabled> Kèm ảnh vùng học</label>
+                            <p id="study-telegram-photo-hint" class="muted">Ảnh chụp từ camera tại thời điểm ghi nhận. Nhật ký chỉ lưu thông tin sự kiện.</p>
+                            <div class="inline-actions">
+                                <button id="study-telegram-test" class="chip-btn" type="button" disabled>Gửi tin thử Telegram</button>
+                            </div>
+                            <p id="study-telegram-feedback" class="notice-feedback" role="status"></p>
+                            <details class="study-notice-config" id="study-telegram-config">
+                                <summary>Thiết lập Telegram</summary>
+                                <p class="muted">Lấy Bot Token từ <a href="https://t.me/BotFather" target="_blank" rel="noopener noreferrer">@BotFather</a> rồi kết nối với tài khoản sẽ nhận tin.</p>
+                                <form id="study-telegram-pair" class="telegram-form" autocomplete="off">
+                                    <label for="study-telegram-token">Bot Token từ BotFather</label>
+                                    <input id="study-telegram-token" type="password" required maxlength="145" spellcheck="false" autocapitalize="off" aria-describedby="study-telegram-pair-feedback">
+                                    <div class="inline-actions">
+                                        <button id="study-telegram-connect" class="hud-btn" type="submit">Kết nối Telegram</button>
+                                        <a id="study-telegram-open" class="hud-btn hud-btn-primary" target="_blank" rel="noopener noreferrer" hidden>Mở bot</a>
+                                        <button id="study-telegram-cancel" class="text-action" type="button" hidden>Hủy</button>
+                                    </div>
+                                    <p id="study-telegram-pair-feedback" class="notice-feedback" role="status"></p>
+                                    <details id="study-telegram-manual" hidden>
+                                        <summary>Nhập lệnh thủ công</summary>
+                                        <p class="muted">Nếu Telegram không hiện nút Start, gửi dòng này trong chat với bot.</p>
+                                        <code id="study-telegram-command"></code>
+                                    </details>
+                                </form>
+                            </details>
+                            <div class="study-zalo-options">
+                                <p id="study-zalo-status" class="muted">Đang kiểm tra kết nối Zalo…</p>
+                                <label class="camera-motion-option"><input id="study-auto-zalo" type="checkbox" disabled> Gửi qua Zalo khi có sự kiện</label>
+                                <div class="inline-actions">
+                                    <button id="study-copy-log" class="chip-btn" type="button" disabled>Sao chép nhật ký</button>
+                                    <a class="text-action" href="https://chat.zalo.me/" target="_blank" rel="noopener noreferrer">Mở Zalo Web ↗</a>
+                                </div>
+                                <details class="study-notice-config"><summary>Thiết lập Zalo</summary>
+                                    <p class="muted">Dùng mẫu tin ZBS đã được duyệt với hai biến văn bản <code>study_event</code> và <code>study_time</code>. Đặt các giá trị sau trong <code>.env</code> rồi khởi động lại server.</p>
+                                    <pre>STUDY_ZALO_ACCESS_TOKEN=
+STUDY_ZALO_PHONE=
+STUDY_ZALO_TEMPLATE_ID=</pre>
+                                    <a href="https://zalo.solutions/business-message/guidelines/gui-api" target="_blank" rel="noopener noreferrer">Tài liệu Zalo ↗</a>
+                                </details>
+                            </div>
+                        </section>
+                        <section class="life-subcard study-log-card">
+                            <div class="study-log-heading"><h2>Nhật ký</h2><button id="study-clear-log" class="text-action" type="button" disabled>Xóa</button></div>
+                            <p id="study-empty-log" class="muted">Chưa có sự kiện trong phiên học.</p>
+                            <ol id="study-log"></ol>
+                        </section>
+                    </aside>
+                </div>
+            </section>
+            <section id="goc-tai-xe" data-pane="driver" class="life-pane hidden">
+                <header class="page-heading camera-heading driver-heading">
+                    <div>
+                        <h1>Góc tài xế</h1>
+                        <p>Nhắc sớm khi mắt khép lâu và phát cảnh báo khi phát hiện nhắm mắt kéo dài.</p>
+                    </div>
+                    <button id="driver-camera" class="hud-btn hud-btn-primary camera-toggle" type="button" aria-pressed="false">Bắt đầu theo dõi</button>
+                </header>
+                <section id="driver-alert" class="driver-alert" aria-labelledby="driver-alert-title" hidden>
+                    <div role="alert">
+                        <h2 id="driver-alert-title">Cảnh báo buồn ngủ</h2>
+                        <p id="driver-alert-text"></p>
+                    </div>
+                    <div class="driver-alert-actions">
+                        <button id="driver-confirm-stop" class="hud-btn" type="button">Tôi đã dừng xe an toàn</button>
+                        <span id="driver-confirm-hint">Chỉ xác nhận khi xe đã dừng hẳn ở nơi an toàn.</span>
+                    </div>
+                </section>
+                <section id="driver-rest" class="life-subcard driver-rest" aria-labelledby="driver-rest-title" hidden>
+                    <div>
+                        <h2 id="driver-rest-title">Nghỉ sau khi dừng xe</h2>
+                        <p id="driver-rest-note" class="muted"></p>
+                        <p id="driver-rest-storage" class="notice-feedback" role="status"></p>
+                        <div class="inline-actions driver-rest-actions">
+                            <button id="driver-rest-start" class="hud-btn hud-btn-primary" type="button">Bắt đầu theo dõi lại</button>
+                            <button id="driver-rest-more" class="chip-btn" type="button" hidden>Nghỉ thêm 20 phút</button>
+                            <button id="driver-rest-end" class="text-action" type="button" hidden>Kết thúc phiên</button>
+                        </div>
+                    </div>
+                    <strong id="driver-rest-time" class="timer-digits" aria-label="Thời gian nghỉ còn lại">20:00</strong>
+                </section>
+                <div class="camera-layout driver-layout">
+                    <div class="driver-camera-column">
+                        <div class="camera-stage driver-stage" id="driver-stage" data-live="false" data-demo="false" data-state="idle">
+                            <video id="driver-video" muted playsinline aria-label="Hình ảnh trực tiếp từ camera hướng về tài xế"></video>
+                            <canvas id="driver-overlay" aria-hidden="true"></canvas>
+                            <div class="camera-stage-top">
+                                <span class="camera-stage-label"><i aria-hidden="true"></i><span id="driver-stage-status">Camera tắt</span></span>
+                            </div>
+                            <div class="driver-frame-guide" aria-hidden="true"></div>
+                            <div class="driver-idle">
+                                <strong id="driver-idle-title">Đặt camera ngang tầm mắt</strong>
+                                <span id="driver-idle-note">Thử góc nhìn và âm lượng khi xe đang đỗ.</span>
+                            </div>
+                            <div class="driver-demo-view" aria-hidden="true">
+                                <span>Dữ liệu mô phỏng</span>
+                                <div class="driver-demo-eyes"><i></i><i></i></div>
+                            </div>
+                        </div>
+                        <div class="inline-actions driver-controls">
+                            <button id="driver-demo" class="chip-btn" type="button">Mô phỏng nhắm mắt</button>
+                            <button id="driver-sound" class="chip-btn" type="button">Thử âm cảnh báo</button>
+                            <button id="driver-calibrate" class="text-action" type="button" disabled>Hiệu chỉnh lại mắt</button>
+                        </div>
+                        <p id="driver-feedback" class="camera-feedback" role="status"></p>
+                    </div>
+                    <aside class="driver-side" aria-label="Trạng thái theo dõi">
+                        <section class="life-subcard driver-analysis">
+                            <div class="driver-analysis-heading">
+                                <h2 id="driver-analysis-state" role="status">Chưa theo dõi</h2>
+                                <p id="driver-analysis-hint" class="muted">Hướng camera về mặt và kiểm tra âm thanh khi xe đang đỗ.</p>
+                            </div>
+                            <div class="driver-level" id="driver-level" role="status" hidden>
+                                <span class="driver-level-dot" aria-hidden="true"></span>
+                                <span id="driver-level-label">Chờ phân tích</span>
+                            </div>
+                            <div class="driver-meters">
+                                <div class="driver-meter-row">
+                                    <div><label for="driver-eye-meter">Độ khép của hai mắt</label><strong id="driver-eye-percent">—</strong></div>
+                                    <div class="driver-meter-track"><meter id="driver-eye-meter" min="0" max="100" value="0" hidden></meter></div>
+                                </div>
+                                <div class="driver-meter-row">
+                                    <div><label for="driver-share-meter">Tỉ lệ thời gian mắt nhắm</label><strong id="driver-share">—</strong></div>
+                                    <div class="driver-meter-track"><meter id="driver-share-meter" min="0" max="100" value="0" aria-describedby="driver-share-period" hidden></meter></div>
+                                    <p class="driver-meter-note" id="driver-share-period">Thống kê trong tối đa 30 giây gần nhất</p>
+                                    <p class="driver-meter-note" id="driver-share-hint" hidden>Đang thu đủ dữ liệu từ camera.</p>
+                                </div>
+                            </div>
+                            <dl class="driver-metrics">
+                                <div><dt>Nhắm mắt liên tục</dt><dd id="driver-closed">—</dd></div>
+                                <div><dt>Trạng thái miệng</dt><dd id="driver-mouth">—</dd></div>
+                            </dl>
+                            <div class="driver-volume">
+                                <label for="driver-volume">Âm lượng cảnh báo</label><output id="driver-volume-value" for="driver-volume">100%</output>
+                                <input id="driver-volume" type="range" min="0" max="100" step="5" value="100">
+                            </div>
+                        </section>
+                        <section class="life-subcard study-alert-card" aria-labelledby="driver-telegram-title">
+                            <h2 id="driver-telegram-title">Thông báo cho người giám sát</h2>
+                            <p id="driver-telegram-status" class="muted" role="status">Đang kiểm tra bot tài xế…</p>
+                            <div class="driver-rest-setting">
+                                <label for="driver-rest-duration">Thời gian nghỉ mỗi lượt</label>
+                                <div>
+                                    <input id="driver-rest-duration" type="number" min="1" max="120" step="1" value="20" inputmode="numeric" aria-describedby="driver-rest-unit">
+                                    <span id="driver-rest-unit">phút</span>
+                                </div>
+                            </div>
+                            <label class="camera-motion-option"><input id="driver-auto-telegram" type="checkbox" disabled> Gửi tự động qua Telegram</label>
+                            <label class="camera-motion-option"><input id="driver-telegram-photo" type="checkbox" checked disabled> Kèm ảnh camera khi có khung hình</label>
+                            <div class="inline-actions">
+                                <button id="driver-telegram-test" class="chip-btn" type="button" disabled>Gửi tin thử Telegram</button>
+                            </div>
+                            <p id="driver-telegram-feedback" class="notice-feedback" role="status"></p>
+                            <details class="study-notice-config" id="driver-telegram-setup">
+                                <summary>Kết nối bot tài xế</summary>
+                                <p class="muted">Dùng /newbot trong <a href="https://t.me/BotFather" target="_blank" rel="noopener noreferrer">@BotFather</a> để tạo bot riêng. Tài khoản người giám sát mở bot rồi bấm Start để nhận tin.</p>
+                                <form id="driver-telegram-pair" class="telegram-form" autocomplete="off">
+                                    <label for="driver-telegram-token">Bot Token tài xế</label>
+                                    <input id="driver-telegram-token" type="password" required maxlength="145" spellcheck="false" autocapitalize="off" aria-describedby="driver-telegram-pair-feedback">
+                                    <div class="inline-actions">
+                                        <button id="driver-telegram-connect" class="hud-btn" type="submit">Kết nối Telegram</button>
+                                        <a id="driver-telegram-open" class="hud-btn hud-btn-primary" target="_blank" rel="noopener noreferrer" hidden>Mở bot</a>
+                                        <button id="driver-telegram-cancel" class="text-action" type="button" hidden>Hủy</button>
+                                    </div>
+                                    <p id="driver-telegram-pair-feedback" class="notice-feedback" role="status"></p>
+                                </form>
+                            </details>
+                        </section>
+                        <section class="life-subcard study-log-card" aria-labelledby="driver-telegram-log-title">
+                            <h2 id="driver-telegram-log-title">Nhật ký gửi Telegram</h2>
+                            <p id="driver-telegram-log-empty" class="muted">Chưa có tin gửi từ trình duyệt này.</p>
+                            <ol id="driver-telegram-log"></ol>
+                        </section>
+                        <section class="life-subcard driver-guidance">
+                            <h2>An toàn khi thử</h2>
+                            <p class="muted">Bản hỗ trợ thử nghiệm. Chỉ thao tác khi xe đã đỗ. Nếu thấy buồn ngủ, hãy dừng ở nơi an toàn để nghỉ hoặc đổi tài xế.</p>
+                            <a class="text-action" href="https://www.nhtsa.gov/risky-driving/drowsy-driving" target="_blank" rel="noopener noreferrer">Hướng dẫn lái xe an toàn ↗</a>
+                        </section>
+                    </aside>
+                </div>
+            </section>
+        </div>
+    </main>
+</div>
+<p id="instruction-text" class="text-box" hidden></p>
+<div id="studio-message" class="workspace-message hidden" role="status"></div>
+<dialog id="api-modal" aria-labelledby="settings-title">
+    <div class="modal-card"><header class="card-heading"><h2 id="settings-title">Cài đặt</h2><button id="btn-close-api" class="chip-btn" type="button">Đóng</button></header>
+    <section class="settings-section"><h3>Camera và giọng nói</h3><p>Chỉ bật thiết bị khi bạn cần.</p><div class="inline-actions"><button id="btn-camera" class="hud-btn" type="button" aria-pressed="false">Bật cử chỉ tay</button><button id="btn-mic" class="hud-btn" type="button" aria-pressed="false">Bật micro</button><button id="btn-toggle-tts" class="hud-btn" type="button" aria-pressed="false">Bật giọng đọc</button></div><p id="device-status" role="status"></p></section>
+    <section class="settings-section"><h3>Hiển thị 3D</h3><div class="inline-actions"><button id="btn-toggle-bg" class="chip-btn" type="button">Nền tối</button><button id="btn-toggle-bloom" class="chip-btn" type="button">Bloom: Tắt</button><button id="btn-toggle-chromatic" class="chip-btn" type="button">Quang sai: Tắt</button><button id="btn-toggle-hands" class="chip-btn" type="button">Khung tay: Bật</button></div></section>
+    <section class="settings-section"><h3>Kết nối Gemini</h3><p id="api-status-badge"></p><p>Mô tả được gửi đến Gemini khi bạn yêu cầu tạo mô hình.</p><label for="input-gemini-key">API key</label><input id="input-gemini-key" type="password" autocomplete="off" placeholder="Dán khóa Gemini"><div id="api-modal-feedback" class="api-modal-feedback hidden" role="status"></div><div class="inline-actions"><button id="btn-save-api" type="button" class="hud-btn hud-btn-primary">Kiểm tra và lưu</button><button id="btn-clear-api" type="button" class="chip-btn">Gỡ khóa</button></div></section></div>
+</dialog>
+        </div>
+
+        <script type="module" src="main.js"></script>
+    </body>
+</html>

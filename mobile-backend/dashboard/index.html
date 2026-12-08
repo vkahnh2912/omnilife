@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="vi" data-type="software">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="page-type" content="software">
+  <meta name="site-kind" content="software">
+  <meta name="theme-color" content="#f5f5ee">
+  <meta name="description" content="Theo dõi camera, hoạt động góc học và chuyến đi của đội xe bằng tài khoản OmniLife.">
+  <title>OmniLife · Bảng theo dõi</title>
+  <link rel="stylesheet" href="/dashboard/styles.css">
+  <script type="module" src="/dashboard/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Đến nội dung</a>
+  <header class="top">
+    <a class="brand" href="/dashboard/" aria-label="OmniLife">
+      <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span> OmniLife
+    </a>
+    <div id="current-account" class="current-account" hidden>
+      <span id="user-name"></span>
+      <button id="logout" class="quiet" type="button">Đăng xuất</button>
+    </div>
+  </header>
+  <main id="content">
+    <section id="access" class="entry" data-enter>
+      <div class="entry-intro">
+        <p>OmniLife trên web</p>
+        <h1>Theo dõi từ<br> một màn hình.</h1>
+        <div class="entry-index">
+          <span><b>Gia đình</b><small>Camera và góc học</small></span>
+          <span><b>Đội xe</b><small>Hành trình và cảnh báo</small></span>
+        </div>
+      </div>
+      <div class="form-wrap">
+        <h2 id="auth-title">Đăng nhập</h2>
+        <p class="muted" id="role-summary"></p>
+        <p class="muted">Dùng cùng tài khoản với app OmniLife.</p>
+        <div class="roles" id="roles" aria-label="Chọn vai trò"></div>
+        <form id="auth" method="post">
+          <label id="name-field" hidden>Họ và tên<input name="name" autocomplete="name"></label>
+          <label id="code-field" hidden>Mã kích hoạt<input name="code" autocomplete="off"></label>
+          <label>Email<input name="email" type="email" autocomplete="username" required></label>
+          <label>Mật khẩu<input name="password" type="password" minlength="10" autocomplete="current-password" required></label>
+          <p class="status" id="auth-error" aria-live="polite"></p>
+          <button type="submit" id="submit">Đăng nhập</button>
+        </form>
+        <button class="quiet auth-toggle" id="change-mode" type="button">Chưa có tài khoản? Đăng ký</button>
+        <a class="system-admin-link" href="/admin">Quản trị hệ thống</a>
+      </div>
+    </section>
+    <section id="workspace" class="layout" hidden>
+      <aside id="sidebar" class="sidebar" aria-label="Điều hướng"></aside>
+      <div class="board">
+        <div class="board-head">
+          <div><p class="kicker" id="board-role"></p><h1 id="board-name"></h1></div>
+          <p class="muted" id="last-update" aria-live="off"></p>
+        </div>
+        <p id="board-status" class="status" aria-live="polite"></p>
+        <div id="board-body"></div>
+      </div>
+    </section>
+  </main>
+  <dialog id="overlay" aria-labelledby="dialog-title">
+    <div class="dialog-head"><h2 id="dialog-title"></h2><button class="quiet" id="close-dialog" type="button">Đóng</button></div>
+    <div id="dialog-body"></div>
+  </dialog>
+</body>
+</html>
+
